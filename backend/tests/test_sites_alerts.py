@@ -46,7 +46,7 @@ async def test_weather_backfill_then_incremental_and_danger_alert():
     assert first == 4 * 24 + 19  # 4 full days + today's 00:00..18:00, no forecast hours
     assert second == 0
     with SessionLocal() as db:
-        value, cls, n = service.node_danger(db, "chapada")
+        value, cls, n = service.node_danger(db, "chapada", now=NOW)
         alerts = db.query(Alert).all()
     assert n >= 5 and cls in ("alta", "muito_alta")
     assert [a.kind for a in alerts] == ["danger"]  # once per day, not per poll
