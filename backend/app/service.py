@@ -175,7 +175,7 @@ async def check_danger(db: Session, node: Node, now: datetime | None = None) -> 
     """
     now = now or datetime.now(timezone.utc)
     label = node.name or node.id
-    fma_value, fma_cls, n = node_danger(db, node.id)
+    fma_value, fma_cls, n = node_danger(db, node.id, now=now)
     fma_txt = f"FMA+ {fma_value:.1f} ({fma_cls.replace('_', ' ')})" if n else "FMA+ sem dados"
     risk = inpe_risk(db, node.id)
 
@@ -203,10 +203,10 @@ async def check_danger(db: Session, node: Node, now: datetime | None = None) -> 
     return await raise_alert(db, node.id, "danger", worst["rf"], msg, now, 20 * 60)
 
 
-def node_danger(db: Session, node_id: str, days: int = 30) -> tuple[float, str, int]:
+def node_danger(db: Session, node_id: str, days: int = 30, now: datetime | None = None) -> tuple[float, str, int]:
     """FMA+ from the node's own readings: the reading closest to 13h local time, plus daily rain."""
     tz = ZoneInfo(site_timezone(node_id))
-    since = datetime.now(timezone.utc) - timedelta(days=days)
+    since = (now or datetime.now(timezone.utc)) - timedelta(days=days)
     rows = db.execute(
         select(Reading.ts, Reading.humidity_pct, Reading.wind_ms, Reading.rain_mm)
         .where(Reading.node_id == node_id, Reading.ts >= since).order_by(Reading.ts)
